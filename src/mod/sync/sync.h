@@ -229,6 +229,10 @@ enum class Stream {
   kTraits,
   // Events (tournaments): one record per event, and score updates between full lists.
   kEvents,
+  // The game's own standing tier per faction.
+  kFactions,
+  // What each opened chest granted.
+  kChests,
   kCount
 };
 

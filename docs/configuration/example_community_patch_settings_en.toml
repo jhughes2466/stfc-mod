@@ -1017,6 +1017,12 @@ store_offers = false
 # Only orders of bundles received in the same session are recorded. A retried record can arrive twice; bid and at recognise it.
 store_orders = false
 
+# Sync what each chest you open grants (item type, id and count per chest).
+chests = false
+
+# Sync the standing tier the game shows for each faction, and whether you have discovered it.
+factions = false
+
 # Sync events (tournaments): one record per event with its schedule, milestones and rewards, join cost and your own
 # entry and score. Other players' leaderboards are not synced.
 events = false

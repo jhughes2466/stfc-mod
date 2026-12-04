@@ -16,6 +16,7 @@ Digit.PrimeServer.Models.DeployedFleet
 Digit.PrimeServer.Models.EntitySlot
 Digit.PrimeServer.Models.EntitySlots
 Digit.PrimeServer.Models.EntitySlotsData
+Digit.PrimeServer.Models.FactionStandingsResponse
 Digit.PrimeServer.Models.ForbiddenTechsResponse
 Digit.PrimeServer.Models.GetAllianceProfilesResponse
 Digit.PrimeServer.Models.GlobalActiveBuffsResponse
@@ -29,6 +30,7 @@ Digit.PrimeServer.Models.MyDeployedFleetsResponse
 Digit.PrimeServer.Models.NodeMissionsResponse
 Digit.PrimeServer.Models.OfficerTraitsResponse
 Digit.PrimeServer.Models.OfficersResponse
+Digit.PrimeServer.Models.OpenedChestsResponse
 Digit.PrimeServer.Models.PlanetaryBase
 Digit.PrimeServer.Models.PlanetaryMapData
 Digit.PrimeServer.Models.PlanetaryMapProsperityResponse

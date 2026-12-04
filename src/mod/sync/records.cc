@@ -732,6 +732,28 @@ namespace
         Update::kReplace);
   }
 
+  // The standing tier the game shows for each faction (the reputation amount itself is a resource).
+  void ProcessFactionStandings(const Input& input)
+  {
+    Read<pb::FactionStandingsResponse>(input, Stream::kFactions, [](const auto& response, auto& records) {
+      for (const auto& [faction, entry] : response.factiontiers())
+        records[faction] = {{"fid", faction}, {"tier", entry.currentstanding()}, {"discovered", entry.isdiscovered()}};
+    });
+  }
+  // What each opened chest granted, keyed by the chest's id.
+  void ProcessOpenedChests(const Input& input)
+  {
+    Read<pb::OpenedChestsResponse>(input, Stream::kChests, [](const auto& response, auto& records) {
+      for (const auto& [chest, opened] : response.openedchests()) {
+        auto items = json::array();
+        for (const auto& item : opened.items())
+          if (item.has_commonparams())
+            items.push_back({{"item_type", item.type()}, {"refid", item.commonparams().refid()}, {"count", item.count()}});
+        records[chest] = {{"chest_id", chest}, {"items", std::move(items)}};
+      }
+    });
+  }
+
   // The processor for each response kind.
   struct Route {
     EntityGroup::Kind type;
@@ -760,6 +782,8 @@ namespace
       {EntityGroup::Kind::MissionSpecs, ProcessMissionSpecs},
       {EntityGroup::Kind::NodeMissions, ProcessNodeMissions},
       {EntityGroup::Kind::Officers, ProcessOfficers},
+      {EntityGroup::Kind::FactionStanding, ProcessFactionStandings},
+      {EntityGroup::Kind::OpenedChests, ProcessOpenedChests},
       {EntityGroup::Kind::ResearchTreesState, ProcessResearch},
       {EntityGroup::Kind::Resources, ProcessResources},
       {EntityGroup::Kind::ResourcesDelta, ProcessResourcesDelta},

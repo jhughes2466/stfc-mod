@@ -64,6 +64,8 @@ namespace
       Spec{Stream::kTech, &SyncConfig::tech, "ft"},
       Spec{Stream::kTraits, &SyncConfig::traits, "trait"},
       Spec{Stream::kEvents, &SyncConfig::events, "event"},
+      Spec{Stream::kFactions, &SyncConfig::factions, "faction", FullSync::kInitial},
+      Spec{Stream::kChests, &SyncConfig::chests, "chest"},
   };
   // Indexed by Stream.
   static_assert(kStreams.size() == static_cast<size_t>(Stream::kCount));
