@@ -1,8 +1,9 @@
 name: Build
 
 on:
+  workflow_dispatch:
   push:
-    branches: [main, dev]
+    branches: [main, dev, galactic-desk]
   pull_request:
     branches: [main, dev]
 
