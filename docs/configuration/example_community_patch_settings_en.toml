@@ -1017,6 +1017,10 @@ store_offers = false
 # Only orders of bundles received in the same session are recorded. A retried record can arrive twice; bid and at recognise it.
 store_orders = false
 
+# Sync events (tournaments): one record per event with its schedule, milestones and rewards, join cost and your own
+# entry and score. Other players' leaderboards are not synced.
+events = false
+
 # Do you want to sync owned forbidden tech data?
 tech = true
 

@@ -32,6 +32,7 @@ struct SyncConfig {
   bool        battlelogs           = false;
   bool        buffs                = false;
   bool        buildings            = false;
+  bool        events               = false;
   bool        fleets               = false;
   bool        haven                = false;
   bool        inventory            = false;
@@ -59,6 +60,7 @@ constexpr auto SyncOptions = std::to_array<SyncConfig::Option>({
     {"battlelogs", &SyncConfig::battlelogs},
     {"buffs", &SyncConfig::buffs},
     {"buildings", &SyncConfig::buildings},
+    {"events", &SyncConfig::events},
     {"fleets", &SyncConfig::fleets},
     {"haven", &SyncConfig::haven},
     {"inventory", &SyncConfig::inventory},

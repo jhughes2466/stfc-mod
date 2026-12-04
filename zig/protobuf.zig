@@ -80,6 +80,7 @@ pub fn generate(ctx: *const Ctx, runtime: Lib) ?Lib {
     for (schemas) |schema| {
         describe.addFileArg(schema_dir.path(b, schema));
         const read = std.mem.eql(u8, schema, "Digit.PrimePlatform.Content.proto") or
+            std.mem.eql(u8, schema, "Digit.PrimePlatform.Models.proto") or
             std.mem.eql(u8, schema, "Digit.PrimeServer.Models.proto") or std.mem.eql(u8, schema, "stfc.proto") or
             std.mem.eql(u8, schema, "stfc.sync.proto");
         if (read) {

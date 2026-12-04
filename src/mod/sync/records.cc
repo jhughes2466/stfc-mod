@@ -5,6 +5,7 @@
 #include "text.h"
 
 #include <Digit.PrimePlatform.Content.pb.h>
+#include <Digit.PrimePlatform.Models.pb.h>
 #include <Digit.PrimeServer.Models.pb.h>
 #include <google/protobuf/repeated_field.h>
 #include <stfc.sync.pb.h>
@@ -1071,6 +1072,117 @@ void ProcessStoreOrders(const Input& input)
     AddStoreOrder(order, input.generation, records);
   if (!records.empty())
     Publish(Stream::kStoreOrders, std::move(records), input.generation);
+}
+
+// --- Events (tournaments) ---
+// The Events screen's list arrives in Platform responses as an EventsModel group: one record per event with its
+// schedule, milestones and rewards, join cost, and the player's own entry and score. Leaderboards of other players
+// (EventRanking groups) are not read. Times are seconds since the epoch, 0 when unset.
+namespace
+{
+  namespace platform = Digit::PrimePlatform::Models;
+
+  int64_t EventTime(const google::protobuf::Timestamp& ts) { return ts.seconds(); }
+
+  json EventRank(const platform::EventRank& rank)
+  {
+    return {{"score", rank.scoredouble() != 0.0 ? rank.scoredouble() : static_cast<double>(rank.score())},
+            {"position", rank.position()},
+            {"rank", rank.rank()}};
+  }
+
+  void AddEntry(json& record, const platform::EventEntryData& entry)
+  {
+    record["registered"]   = entry.isregistered();
+    record["can_claim"]    = entry.canclaim();
+    record["last_claimed"] = entry.lastclaimedrewardindex();
+  }
+} // namespace
+
+void ProcessEvents(const Input& input)
+{
+  const auto parsed = Parse<platform::Events>(input, "events");
+  if (!parsed)
+    return;
+  RecordSet records;
+  for (const auto& event : parsed->tournaments()) {
+    if (event.configid().empty())
+      continue;
+    const auto& schedule = event.schedule();
+    const auto& meta     = event.metadata();
+
+    auto milestones = json::array();
+    for (const auto& segment : event.segments()) {
+      auto values = json::array();
+      for (const auto value : segment.values())
+        values.push_back(value);
+      auto rewards = json::array();
+      for (const auto& reward : segment.rewards()) {
+        auto positions = json::array();
+        for (const auto position : reward.position())
+          positions.push_back(position);
+        rewards.push_back({{"id", OfferId(reward.type())},
+                           {"amount", reward.amount()},
+                           {"level", reward.level()},
+                           {"position", std::move(positions)}});
+      }
+      milestones.push_back({{"segment_type", static_cast<int>(segment.type())},
+                            {"values", std::move(values)},
+                            {"rewards", std::move(rewards)}});
+    }
+    auto scoring = json::array();
+    for (const auto& info : meta.scoringinfo())
+      scoring.push_back(info.id());
+    auto join_cost = json::array();
+    for (const auto& resource : event.joincost())
+      join_cost.push_back({{"id", OfferId(resource.id())}, {"amount", OfferAmount(resource)}});
+
+    json record = {{"id", event.configid()},
+                   {"event_type", event.eventtype()},
+                   {"category", static_cast<int>(event.category())},
+                   {"placement", static_cast<int>(event.placementtype())},
+                   {"group", event.groupname()},
+                   {"category_group", event.categorygroupid()},
+                   {"round", schedule.roundnumber()},
+                   {"announce", EventTime(schedule.announce())},
+                   {"start", EventTime(schedule.start())},
+                   {"end", EventTime(schedule.end())},
+                   {"next_start", EventTime(schedule.nextstart())},
+                   {"auto_register", meta.isautoregister()},
+                   {"scoring", std::move(scoring)},
+                   {"milestones", std::move(milestones)},
+                   {"join_cost", std::move(join_cost)}};
+    if (event.has_entrydata())
+      AddEntry(record, event.entrydata());
+    // The player's own standing only.
+    if (event.has_ranking())
+      record["player"] = EventRank(event.ranking());
+    records[event.configid()] = std::move(record);
+  }
+  if (!records.empty())
+    Publish(Stream::kEvents, std::move(records), input.generation);
+}
+
+// Score changes for one event arrive as EventNotification groups between full lists; they update that event's record.
+// One for an event no list has delivered yet in this session is skipped: the next list carries it.
+void ProcessEventNotification(const Input& input)
+{
+  const auto parsed = Parse<platform::EventNotification>(input, "event notification");
+  if (!parsed || parsed->configid().empty())
+    return;
+  const auto old = LoadRecord(Stream::kEvents, parsed->configid(), input.generation);
+  if (!old)
+    return;
+  auto record = *old;
+  record.erase("type");
+  if (parsed->has_playerrank())
+    record["player"] = EventRank(parsed->playerrank());
+  if (parsed->has_entrydata())
+    AddEntry(record, parsed->entrydata());
+  record["modified"] = EventTime(parsed->modified());
+  RecordSet records;
+  records[parsed->configid()] = std::move(record);
+  Publish(Stream::kEvents, std::move(records), input.generation);
 }
 
 // UserProfiles responses also list other players; only the local player's record is read. The level is the in-memory

@@ -101,13 +101,21 @@ namespace
       const auto kind = entity_group->Type();
       const bool order_kind =
           kind == PlatformEntityGroup::Kind::OrderVirtualGood || kind == PlatformEntityGroup::Kind::OrdersVirtualGood;
-      auto* group = kind == PlatformEntityGroup::Kind::StoreOffers || order_kind ? entity_group->Group() : nullptr;
+      const bool event_kind =
+          kind == PlatformEntityGroup::Kind::EventsModel || kind == PlatformEntityGroup::Kind::EventNotification;
+      auto* group = kind == PlatformEntityGroup::Kind::StoreOffers || order_kind || event_kind ? entity_group->Group()
+                                                                                              : nullptr;
       if (!group)
         continue;
       const auto bytes = group->Span();
       const auto push  = [&](Processor process) {
         pending_jobs.Push({process, {.generation = SessionGeneration(), .bytes = {bytes.begin(), bytes.end()}}});
       };
+      if (event_kind) {
+        if (options.events)
+          push(kind == PlatformEntityGroup::Kind::EventsModel ? ProcessEvents : ProcessEventNotification);
+        continue;
+      }
       if (order_kind) {
         // One order, or the list of orders a bulk purchase arrives as.
         if (options.store_orders)
@@ -146,7 +154,7 @@ namespace
     } else if (service_response) {
       const auto  config  = Config::Sync::Get();
       const auto& options = config->options;
-      if (options.store_offers || options.store_bundles || options.store_orders)
+      if (options.store_offers || options.store_bundles || options.store_orders || options.events)
         if (auto* platform = service_response->As<PlatformServiceResponse>())
           HandlePlatformResponse(platform);
     }

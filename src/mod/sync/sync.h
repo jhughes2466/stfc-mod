@@ -227,6 +227,8 @@ enum class Stream {
   kStoreOrders,
   kTech,
   kTraits,
+  // Events (tournaments): one record per event, and score updates between full lists.
+  kEvents,
   kCount
 };
 
@@ -450,6 +452,8 @@ void      ProcessStoreOffers(const Input& input);
 void      ProcessStoreBundles(const Input& input);
 void      ProcessStoreOrder(const Input& input);
 void      ProcessStoreOrders(const Input& input);
+void      ProcessEvents(const Input& input);
+void      ProcessEventNotification(const Input& input);
 // The local player's own record from a UserProfiles response; needs user_id and level.
 void ProcessOwnProfile(const Input& input);
 
