@@ -282,13 +282,27 @@ namespace
   {
     // The whole list is one record, so each response replaces the last; an empty list still sends one entry with a
     // null mid so targets can clear theirs.
+    // Each entry also carries the step the player is on (objective, its state and live counter) and the steps already done,
+    // so a step change re-sends the list. Receivers that only read mid are unaffected.
     Read<pb::ActiveMissionsResponse>(input, Stream::kActiveMissions, [](const auto& response, auto& records) {
-      std::set<int64_t> ids;
-      for (const auto& mission : response.activemissions())
-        ids.insert(mission.id());
+      std::map<int64_t, json> by_id;
+      for (const auto& mission : response.activemissions()) {
+        json entry = {{"mid", mission.id()}, {"state", static_cast<int>(mission.state())}};
+        if (mission.has_activeobjective()) {
+          const auto& objective   = mission.activeobjective();
+          entry["objective"]       = objective.id();
+          entry["objective_state"] = static_cast<int>(objective.state());
+          entry["progress"]        = objective.currentcountervalue();
+        }
+        auto done = json::array();
+        for (const auto objective_id : mission.objectivehistory())
+          done.push_back(objective_id);
+        entry["done_objectives"] = std::move(done);
+        by_id[mission.id()]      = std::move(entry);
+      }
       auto missions = json::array();
-      for (const auto id : ids)
-        missions.push_back({{"mid", id}});
+      for (auto& [id, entry] : by_id)
+        missions.push_back(std::move(entry));
       if (missions.empty())
         missions.push_back({{"mid", nullptr}});
       records[nullptr] = std::move(missions);
